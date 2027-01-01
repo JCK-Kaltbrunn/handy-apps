@@ -105,6 +105,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <button class="rot voll">Fertig einrichten</button></form></section>
 <section id="sLink" class="card hide"><h1>Bequemer Eingang</h1><p class="mut">Die gleiche Verwaltung als eigene Seite mit Symbol. Sie läuft ohne Google-Anmeldung, auch in einem normalen Fenster.</p><div class="kn"><a id="aLink" target="_blank" rel="noopener">Verwaltung öffnen</a><button id="bLink">Link kopieren</button></div></section>
 <section id="sId" class="card hide"><h1>Einmal verbinden</h1><form id="fId"><label for="iId">Link zur Verwaltung oder Web-App-Adresse von Google</label><input id="iId" type="text" autocomplete="off" autocapitalize="off"><button class="rot voll">Weiter</button></form></section>
+<section id="sWeg" class="card hide"><h1>Google antwortet nicht richtig</h1><p id="wegT"></p><p class="mut">Gespeicherte Adresse: <span id="wegA" style="overflow-wrap:anywhere"></span></p><div class="kn"><a id="wegL" target="_blank" rel="noopener">Adresse testen</a><button id="bAndere">Andere Adresse</button></div></section>
 <section id="sPw" class="card hide"><h1>Anmelden</h1><form id="fPw"><input class="weg" type="text" name="username" autocomplete="username" value="Verwaltung" readonly tabindex="-1" aria-hidden="true"><label for="pw">Passwort der Verwaltung</label><input id="pw" name="password" type="password" autocomplete="current-password"><button class="rot voll">Anmelden</button></form></section>
 <div id="sDa" class="hide">
 <section id="sAdr" class="card hide"><h1>Fast fertig</h1><p>Die Trainer können die App noch nicht erreichen. Prüfe bei Google unter «Bereitstellen › Bereitstellungen verwalten», ob bei «Zugriff» <b>Jeder</b> steht.</p><p>Stimmt das schon? Dann kopiere von dort die Web-App-Adresse (endet mit /exec) und füge sie hier ein:</p><form id="fAdr"><input id="adr" type="text" aria-label="Web-App-Adresse" placeholder="https://script.google.com/…/exec" autocomplete="off"><button class="rot voll">Nochmals prüfen</button></form></section>
@@ -125,9 +126,21 @@ function text(i,t){$(i).textContent=t||"";zeig(i,!!t);if(t)scrollTo(0,0)}
 // Eigene Seite: Nummer des Skripts aus dem Link, aus der Google-Adresse oder vom letzten Mal
 function lies(t){var m=/(?:#s=([\w-]{10,200})(?:&p=[a-z0-9]{64})?|^https:\/\/script\.google\.com\/[\w.\/-]*\/s\/([\w-]{10,200})\/exec)$/.exec(String(t).trim());if(!m)return false;SKRIPT=m[1]||m[2];try{localStorage.setItem("jck-austritt-verwaltung","#s="+SKRIPT)}catch(e){}return true}
 function senden2(f,args){return fetch("https://script.google.com/macros/s/"+SKRIPT+"/exec",{method:"POST",body:JSON.stringify({f:f,a:args}),credentials:"omit"}).then(function(r){return r.json()})}
+// Warum kam keine brauchbare Antwort? Leitet Google zur Anmeldung um, verbietet das die
+// Sicherheitsregel der Seite (CSP). Daran erkennt man, dass der Zugriff nicht «Jeder» ist.
+var CSP=false;document.addEventListener("securitypolicyviolation",function(){CSP=true});
+function diagnose(){var u="https://script.google.com/macros/s/"+SKRIPT+"/exec";
+  function karte(t){$("wegT").textContent=t;$("wegA").textContent=u;$("wegL").href=u;zeig("sWeg",1);return "Keine Verbindung zur App bei Google. Was zu tun ist, steht unten."}
+  if(navigator.onLine===false)return Promise.resolve("Kein Internet. Bitte Verbindung prüfen.");
+  return senden2("apiPing",[]).then(function(r){return r&&r.ok},function(){return false}).then(function(ok){
+    if(ok)return "Google hat kurz nicht geantwortet. Bitte nochmals versuchen.";
+    return new Promise(function(w){setTimeout(w,50)}).then(function(){
+      if(CSP)return karte("Google verlangt eine Anmeldung. Bei der Bereitstellung muss unter «Zugriff» Jeder stehen, nicht «Jeder mit Google-Konto» und nicht «Nur ich».");
+      return fetch(u,{mode:"no-cors",credentials:"omit"}).then(function(){return karte("Google ist erreichbar, aber unter dieser Adresse läuft keine App oder sie meldet einen Fehler. Nimm bei Google die Adresse unter «Bereitstellen › Bereitstellungen verwalten» und trage sie mit «Andere Adresse» ein.")},
+        function(){return CSP?karte("Google verlangt eine Anmeldung. Bei der Bereitstellung muss unter «Zugriff» Jeder stehen."):karte("Dieser Browser kommt nicht zu script.google.com. Meistens blockiert das eine Browser-Erweiterung, ein Virenschutz oder das Netzwerk.")})})})}
 function ruf(f,args){return new Promise(function(ok,nein){function gut(a){if(!a)return nein(new Error("Keine Antwort. Bitte nochmals versuchen."));if(a.fehler){if(a.abgemeldet){S="";zeig("sDa",0);zeig("sPw",1)}return nein(new Error(a.fehler==="Unbekannte Anfrage."?"Bei Google läuft noch die alte Version. Bitte dort zuerst die neue Version bereitstellen.":a.fehler))}ok(a)}
   function schlecht(e){nein(new Error("Es hat nicht geklappt: "+(GOOGLE&&e&&e.message||"keine Verbindung")))}
-  if(!GOOGLE)return senden2(f,args).then(gut,schlecht);
+  if(!GOOGLE){CSP=false;zeig("sWeg",0);return senden2(f,args).then(gut,function(){diagnose().then(function(t){nein(new Error(t))})})}
   var r=google.script.run.withSuccessHandler(gut).withFailureHandler(schlecht);r[f].apply(r,args)})}
 // Formular: Knopf sperren, Meldungen zeigen
 function form(id,f){$(id).onsubmit=function(e){e.preventDefault();var b=this.querySelector("button"),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="Einen Moment …";text("fehler");text("gut");f().catch(function(x){text("fehler",x.message)}).then(function(){b.disabled=false;b.textContent=t})}}
@@ -147,7 +160,8 @@ function pruefen(){
 function eingang(){zeig("sLink",GOOGLE&&!!SKRIPT);$("aLink").href=VSEITE+"#s="+SKRIPT}
 $("bLink").onclick=function(){var b=this;kopieren(VSEITE+"#s="+SKRIPT).then(function(){b.textContent="✓ Kopiert";setTimeout(function(){b.textContent="Link kopieren"},2500)},function(y){text("fehler",y.message)})};
 form("fLink",function(){return ruf("verwLinkMail",[S]).then(function(r){text("gut","Link verschickt an: "+r.mails.join(", "))})});
-$("fId").onsubmit=function(e){e.preventDefault();if(!lies($("iId").value))return text("fehler","Das ist nicht der richtige Link. Er enthält «#s=» oder endet mit /exec.");text("fehler");zeig("sId",0);zeig("sPw",1)};
+$("bAndere").onclick=function(){text("fehler");zeig("sWeg",0);zeig("sPw",0);zeig("sDa",0);S="";$("iId").value="";zeig("sId",1)};
+$("fId").onsubmit=function(e){e.preventDefault();if(!lies($("iId").value))return text("fehler","Das ist nicht der richtige Link. Er enthält «#s=» oder endet mit /exec.");text("fehler");history.replaceState(null,"","#s="+SKRIPT);zeig("sId",0);zeig("sPw",1)};
 function link(x){return D.id?D.seite+"#s="+D.id+"&p="+x.schluessel:""}
 function brief(x){return "Hallo "+x.name.split(" ")[0]+"\nHier ist dein persönlicher Link zur Austritt-App vom Judo Club Kaltbrunn. Öffne ihn in Safari (iPhone) oder Chrome (Android) und lege ihn auf den Home-Bildschirm. Bitte nicht weitergeben. Die PIN bekommst du separat.\n"+link(x)}
 function male(){
