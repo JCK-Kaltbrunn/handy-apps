@@ -93,6 +93,8 @@ label{margin:16px 0 6px}label small{font-weight:400;color:var(--mut)}
 .p b{font-size:1.08em}.p code{font:700 1.25em ui-monospace,monospace;letter-spacing:.12em}
 .kn{margin:12px 0 2px;flex-wrap:wrap}.kn button{min-height:42px;padding:0 12px}
 .ok{border-radius:12px;padding:12px 14px;margin:0 0 14px;background:#e8f5eb;color:#145c29}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-weight:400;cursor:pointer}.ck input{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--rot)}.ck small{color:var(--mut)}
 .pr{font-size:.88em;border-top:1px solid #e6e6e2;padding:9px 0;overflow-wrap:anywhere}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 </style></head><body>
@@ -103,14 +105,12 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <label for="nKey">1. Webling API-Key <small>mit Lese- und Schreibrechten auf die Mitglieder</small></label><input id="nKey" type="password" autocomplete="off">
 <label for="nPw">2. Passwort für diese Seite <small>selbst ausdenken, mindestens 10 Zeichen</small></label><input id="nPw" type="password" autocomplete="new-password">
 <button class="rot voll">Fertig einrichten</button></form></section>
-<section id="sLink" class="card hide"><h1>Bequemer Eingang</h1><p class="mut">Die gleiche Verwaltung als eigene Seite mit Symbol. Sie läuft ohne Google-Anmeldung, auch in einem normalen Fenster.</p><div class="kn"><a id="aLink" target="_blank" rel="noopener">Verwaltung öffnen</a><button id="bLink">Link kopieren</button></div></section>
 <section id="sId" class="card hide"><h1>Einmal verbinden</h1><form id="fId"><label for="iId">Link zur Verwaltung oder Web-App-Adresse von Google</label><input id="iId" type="text" autocomplete="off" autocapitalize="off"><button class="rot voll">Weiter</button></form></section>
 <section id="sWeg" class="card hide"><h1>Google antwortet nicht richtig</h1><p id="wegT"></p><p class="mut">Gespeicherte Adresse: <span id="wegA" style="overflow-wrap:anywhere"></span></p><div class="kn"><a id="wegL" target="_blank" rel="noopener">Adresse testen</a><button id="bAndere">Andere Adresse</button></div></section>
 <section id="sPw" class="card hide"><h1>Anmelden</h1><form id="fPw"><input class="weg" type="text" name="username" autocomplete="username" value="Verwaltung" readonly tabindex="-1" aria-hidden="true"><label for="pw">Passwort der Verwaltung</label><input id="pw" name="password" type="password" autocomplete="current-password"><button class="rot voll">Anmelden</button></form></section>
 <div id="sDa" class="hide">
-<section id="sAdr" class="card hide"><h1>Fast fertig</h1><p>Die Trainer können die App noch nicht erreichen. Prüfe bei Google unter «Bereitstellen › Bereitstellungen verwalten», ob bei «Zugriff» <b>Jeder</b> steht.</p><p>Stimmt das schon? Dann kopiere von dort die Web-App-Adresse (endet mit /exec) und füge sie hier ein:</p><form id="fAdr"><input id="adr" type="text" aria-label="Web-App-Adresse" placeholder="https://script.google.com/…/exec" autocomplete="off"><button class="rot voll">Nochmals prüfen</button></form></section>
-<section class="card"><h1>Trainer</h1><p class="mut">Kommen automatisch aus Webling: alle Mitglieder mit dem Wert «Trainer» im Feld «Trainer». Wer den Wert nicht mehr hat, verliert den Zugang sofort. Link und PIN gehen zusammen an die E-Mail-Adresse aus Webling, aber erst, wenn du hier klickst.</p><div id="alle"></div><div id="personen"></div>
-<details><summary>Jemand ohne Trainer-Eintrag</summary><form id="fPers"><label for="namen">Namen <small>einer pro Zeile</small></label><textarea id="namen"></textarea><button class="voll">Hinzufügen</button></form></details></section>
+<section class="card"><h1>Wer hat Zugang?</h1><p class="mut">Alle mit einem angekreuzten Wert aus Webling. Ganz unten wählst du einzelne Personen, ohne gleich die ganze Funktion freizugeben. Wer den Eintrag in Webling nicht mehr hat oder austritt, verliert den Zugang sofort.</p><p id="wAlt" class="hide">Für die Auswahl braucht es bei Google einmal die neue Version des Skripts.</p><form id="fWahl"><div id="wahl"></div><button class="rot voll">Auswahl speichern</button></form></section>
+<section class="card"><h1>Personen mit Zugang</h1><p class="mut">Link und PIN gehen zusammen an die E-Mail-Adresse aus Webling, aber erst, wenn du hier klickst.</p><div id="alle"></div><div id="personen"></div></section>
 <section class="card"><h1>Einstellungen</h1><p class="mut">Beim Austritt wird in Webling gesetzt: <span id="felder"></span>. Das Datum nur, wenn der Trainer eines wählt.</p>
 <form id="fMail"><label for="mails">E-Mail bei Austritten an <small>mehrere mit Komma, leer = keine</small></label><input id="mails" type="text" autocomplete="off"><button class="voll">Adresse speichern</button></form>
 <form id="fLink"><label>Verwaltung auf einem anderen Gerät <small>schickt den Link an die Adresse oben</small></label><button class="voll">Link per E-Mail schicken</button></form>
@@ -118,12 +118,12 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <section class="card"><details><summary>Protokoll</summary><div id="prot"></div></details></section>
 </div></main>
 <script>
-var S="",D=null,NEU=""==="ja",GOOGLE=typeof google!=="undefined",SKRIPT=GOOGLE?"":"",VSEITE="https://jck-kaltbrunn.github.io/handy-apps/austritt-verwaltung/";
+var S="",D=null,AUSWAHL=null,SKRIPT="";
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function zeig(i,an){$(i).classList.toggle("hide",!an)}
 function text(i,t){$(i).textContent=t||"";zeig(i,!!t);if(t)scrollTo(0,0)}
-// Eigene Seite: Nummer des Skripts aus dem Link, aus der Google-Adresse oder vom letzten Mal
+// Nummer des Skripts aus dem Link, aus der Google-Adresse oder vom letzten Mal
 function lies(t){var m=/(?:#s=([\w-]{10,200})(?:&p=[a-z0-9]{64})?|^https:\/\/script\.google\.com\/[\w.\/-]*\/s\/([\w-]{10,200})\/exec)$/.exec(String(t).trim());if(!m)return false;SKRIPT=m[1]||m[2];try{localStorage.setItem("jck-austritt-verwaltung","#s="+SKRIPT)}catch(e){}return true}
 function senden2(f,args){return fetch("https://script.google.com/macros/s/"+SKRIPT+"/exec",{method:"POST",body:JSON.stringify({f:f,a:args}),credentials:"omit"}).then(function(r){return r.json()})}
 // Warum kam keine brauchbare Antwort? Leitet Google zur Anmeldung um, verbietet das die
@@ -139,51 +139,45 @@ function diagnose(){var u="https://script.google.com/macros/s/"+SKRIPT+"/exec";
       return fetch(u,{mode:"no-cors",credentials:"omit"}).then(function(){return karte("Google ist erreichbar, aber unter dieser Adresse läuft keine App oder sie meldet einen Fehler. Öffne bei Google «Bereitstellen › Bereitstellungen verwalten». Stimmt die Adresse dort mit der hier überein, klicke auf den Stift, wähle bei Version «Neue Version» und stelle bereit. Sonst trage sie mit «Andere Adresse» ein.")},
         function(){return CSP?karte("Google verlangt eine Anmeldung. Bei der Bereitstellung muss unter «Zugriff» Jeder stehen."):karte("Dieser Browser kommt nicht zu script.google.com. Meistens blockiert das eine Browser-Erweiterung, ein Virenschutz oder das Netzwerk.")})})})}
 function ruf(f,args){return new Promise(function(ok,nein){function gut(a){if(!a)return nein(new Error("Keine Antwort. Bitte nochmals versuchen."));if(a.fehler){if(a.abgemeldet){S="";zeig("sDa",0);zeig("sPw",1)}return nein(new Error(a.fehler==="Unbekannte Anfrage."?"Bei Google läuft noch die alte Version. Bitte dort zuerst die neue Version bereitstellen.":a.fehler))}ok(a)}
-  function schlecht(e){nein(new Error("Es hat nicht geklappt: "+(GOOGLE&&e&&e.message||"keine Verbindung")))}
-  if(!GOOGLE){CSP=false;zeig("sWeg",0);return senden2(f,args).then(gut,function(){diagnose().then(function(t){nein(new Error(t))})})}
-  var r=google.script.run.withSuccessHandler(gut).withFailureHandler(schlecht);r[f].apply(r,args)})}
+  CSP=false;zeig("sWeg",0);senden2(f,args).then(gut,function(){diagnose().then(function(t){nein(new Error(t))})})})}
 // Formular: Knopf sperren, Meldungen zeigen
 function form(id,f){$(id).onsubmit=function(e){e.preventDefault();var b=this.querySelector("button"),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="Einen Moment …";text("fehler");text("gut");f().catch(function(x){text("fehler",x.message)}).then(function(){b.disabled=false;b.textContent=t})}}
-form("fNeu",function(){return ruf("verwEinrichten",[$("nKey").value,$("nPw").value]).then(function(r){S=r.sitzung;$("nKey").value=$("nPw").value="";zeig("sNeu",0);return daten(true).then(function(){text("gut",r.info+" Die Verwaltung erreichst du später über dieselbe Adresse. Speichere sie als Lesezeichen.")})})});
+form("fNeu",function(){return ruf("verwEinrichten",[$("nKey").value,$("nPw").value]).then(function(r){S=r.sitzung;$("nKey").value=$("nPw").value="";zeig("sNeu",0);return daten(true).then(function(){text("gut",r.info+" Speichere diese Seite als Lesezeichen oder lege sie auf den Home-Bildschirm.")})})});
 form("fPw",function(){return ruf("verwAnmelden",[$("pw").value]).then(function(r){S=r.sitzung;zeig("sPw",0);return daten(true)}).then(function(){},function(x){throw x}).then(function(){$("pw").value=""})});
-form("fPers",function(){return ruf("verwPersonen",[S,$("namen").value]).then(function(){$("namen").value="";return daten()})});
 form("fMail",function(){return ruf("verwMails",[S,$("mails").value]).then(function(r){text("gut",r.mails.length?"Austritte werden gemeldet an: "+r.mails.join(", "):"Es werden keine E-Mails verschickt.")})});
 form("fKey",function(){return ruf("verwSchluessel",[S,$("key").value]).then(function(r){$("key").value="";return daten(true).then(function(){text("gut",r.info)})})});
-form("fAdr",function(){return ($("adr").value.trim()?ruf("verwAdresse",[S,$("adr").value]):Promise.resolve()).then(function(){return daten()}).then(function(){if(!$("sAdr").classList.contains("hide"))throw new Error("Die App ist noch nicht erreichbar.");text("gut","Jetzt ist die App für die Trainer erreichbar.")})});
-function daten(neu){return ruf("verwDaten",[S,!!neu]).then(function(r){D=r;male();zeig("sDa",1);if(D.hinweis)text("fehler",D.hinweis);return pruefen()})}
-// Gleicher Weg wie die Handys: erreicht man das Skript ohne Google-Anmeldung?
-function pruefen(){
-  // Die eigene Seite kennt die richtige Adresse schon. Stimmt sie bei Google nicht, dort eintragen.
-  if(!GOOGLE){zeig("sAdr",0);if(D.id===SKRIPT)return;D.id=SKRIPT;return ruf("verwAdresse",[S,"https://script.google.com/macros/s/"+SKRIPT+"/exec"])}
-  if(!D.id){zeig("sAdr",1);return}
-  return fetch("https://script.google.com/macros/s/"+D.id+"/exec",{method:"POST",body:'{"f":"apiPing","a":[]}',credentials:"omit"}).then(function(r){return r.json()}).then(function(r){return !!r.ok},function(){return false}).then(function(ok){zeig("sAdr",!ok);SKRIPT=ok?D.id:"";eingang()})}
-function eingang(){zeig("sLink",GOOGLE&&!!SKRIPT);$("aLink").href=VSEITE+"#s="+SKRIPT}
-$("bLink").onclick=function(){var b=this;kopieren(VSEITE+"#s="+SKRIPT).then(function(){b.textContent="✓ Kopiert";setTimeout(function(){b.textContent="Link kopieren"},2500)},function(y){text("fehler",y.message)})};
+form("fWahl",function(){var w=[],p=[];$("wahl").querySelectorAll("input:checked").forEach(function(c){if(c.dataset.p)p.push(+c.dataset.p);else w.push({feld:c.dataset.f,wert:c.value})});return ruf("verwZugangWahl",[S,w,p]).then(function(){return daten(true)}).then(function(){if(!D.hinweis)text("gut","Gespeichert. Neue Personen stehen unten, verschickt ist noch nichts.")})});
+function daten(neu){return ruf("verwDaten",[S,!!neu]).then(function(r){D=r;if(neu)AUSWAHL=r.auswahl;male();zeig("sDa",1);if(D.hinweis)text("fehler",D.hinweis);
+  // Diese Seite kennt die richtige Adresse. Stimmt sie beim Skript nicht, dort eintragen.
+  if(D.id!==SKRIPT){D.id=SKRIPT;return ruf("verwAdresse",[S,"https://script.google.com/macros/s/"+SKRIPT+"/exec"])}})}
 form("fLink",function(){return ruf("verwLinkMail",[S]).then(function(r){text("gut","Link verschickt an: "+r.mails.join(", "))})});
-$("bAndere").onclick=function(){text("fehler");zeig("sWeg",0);zeig("sPw",0);zeig("sDa",0);S="";$("iId").value="";zeig("sId",1)};
-$("fId").onsubmit=function(e){e.preventDefault();if(!lies($("iId").value))return text("fehler","Das ist nicht der richtige Link. Er enthält «#s=» oder endet mit /exec.");text("fehler");history.replaceState(null,"","#s="+SKRIPT);zeig("sId",0);zeig("sPw",1)};
-function link(x){return D.id?D.seite+"#s="+D.id+"&p="+x.schluessel:""}
+$("bAndere").onclick=function(){text("fehler");zeig("sNeu",0);zeig("sWeg",0);zeig("sPw",0);zeig("sDa",0);S="";$("iId").value="";zeig("sId",1)};
+$("fId").onsubmit=function(e){e.preventDefault();if(!lies($("iId").value))return text("fehler","Das ist nicht der richtige Link. Er enthält «#s=» oder endet mit /exec.");text("fehler");history.replaceState(null,"","#s="+SKRIPT);zeig("sId",0);anfang()};
+function link(x){return D.seite+"#s="+SKRIPT+"&p="+x.schluessel}
 function brief(x){return "Hallo "+x.name.split(" ")[0]+"\nHier ist dein persönlicher Link zur Austritt-App vom Judo Club Kaltbrunn. Öffne ihn in Safari (iPhone) oder Chrome (Android) und lege ihn auf den Home-Bildschirm. Bitte nicht weitergeben. Die PIN bekommst du separat.\n"+link(x)}
 function male(){
+  zeig("fWahl",!!AUSWAHL);zeig("wAlt",D.auswahl===undefined);
+  if(AUSWAHL)$("wahl").innerHTML=AUSWAHL.felder.map(function(f){return "<fieldset><legend>"+esc(f.feld)+"</legend>"+(f.werte.map(function(w){return '<label class="ck"><input type="checkbox" data-f="'+esc(f.feld)+'" value="'+esc(w.wert)+'"'+(w.an?" checked":"")+"><span>"+esc(w.wert)+" <small>"+(w.anzahl===1?"1 Person":w.anzahl+" Personen")+"</small></span></label>"}).join("")||'<p class="mut">Keine Werte in Webling gefunden.</p>')+"</fieldset>"}).join("")+"<fieldset><legend>Einzelne Personen mit einer Funktion</legend>"+(AUSWAHL.personen.map(function(p){return '<label class="ck"><input type="checkbox" data-p="'+p.id+'"'+(p.an?" checked":"")+"><span>"+esc(p.name)+" <small>"+esc(p.funktion)+"</small></span></label>"}).join("")||'<p class="mut">In Webling hat niemand eine Funktion.</p>')+"</fieldset>";
   $("felder").textContent=D.felder.join(" und ");$("mails").value=D.mails.join(", ");
-  $("personen").innerHTML=D.personen.map(function(x,i){return '<div class="p"><b>'+esc(x.name)+"</b>"+(!x.ja?' <span class="schl">gesperrt</span>':x.weg?' <span class="schl">nicht mehr Trainer, kein Zugang</span>':"")+'<br>PIN <code>'+esc(x.pin)+'</code><br><span class="mut">'+(x.mid?(x.mail?esc(x.mail):"Keine E-Mail-Adresse in Webling")+(x.geschickt?" · geschickt "+esc(x.geschickt):"")+"<br>":"Von Hand eingetragen<br>")+(x.letzte?"Zuletzt angemeldet: "+esc(x.letzte):"Noch nie angemeldet")+'</span><div class="kn">'+(x.ja&&!x.weg?(x.mail?'<button data-i="'+i+'" data-w="senden">'+(x.geschickt?"Nochmals schicken":"E-Mail schicken")+"</button>":"")+'<button data-i="'+i+'" data-w="kopieren">Nachricht kopieren</button>':"")+'<button data-i="'+i+'" data-w="'+(x.ja?"sperren":"freigeben")+'">'+(x.ja?"Sperren":"Freigeben")+"</button>"+(x.ja&&!x.weg?"":'<button data-i="'+i+'" data-w="loeschen">Löschen</button>')+"</div></div>"}).join("")||'<p class="mut">In Webling ist niemand als «Trainer» eingetragen.</p>';
-  var n=offen().length;$("alle").innerHTML=n?'<button class="rot voll" style="margin:14px 0 20px">Link und PIN an '+(n===1?"1 Trainer":n+" Trainer")+' schicken</button>':"";
+  $("personen").innerHTML=D.personen.map(function(x,i){return '<div class="p"><b>'+esc(x.name)+"</b>"+(!x.ja?' <span class="schl">gesperrt</span>':x.weg?' <span class="schl">kein Zugang mehr</span>':"")+'<br>PIN <code>'+esc(x.pin)+'</code><br><span class="mut">'+(x.durch&&!x.weg?esc(x.durch)+"<br>":"")+(x.mid?"":"Nicht in Webling<br>")+(x.mail?esc(x.mail):"Keine E-Mail-Adresse")+(x.geschickt?" · geschickt "+esc(x.geschickt):"")+"<br>"+(x.letzte?"Zuletzt angemeldet: "+esc(x.letzte):"Noch nie angemeldet")+'</span><div class="kn">'+(x.ja&&!x.weg?(x.mail?'<button data-i="'+i+'" data-w="senden">'+(x.geschickt?"Nochmals schicken":"E-Mail schicken")+"</button>":"")+'<button data-i="'+i+'" data-w="kopieren">Nachricht kopieren</button>':"")+'<button data-i="'+i+'" data-w="'+(x.ja?"sperren":"freigeben")+'">'+(x.ja?"Sperren":"Freigeben")+"</button>"+(x.weg||!x.mid?'<button data-i="'+i+'" data-w="loeschen">Löschen</button>':"")+"</div></div>"}).join("")||'<p class="mut">Noch niemand.</p>';
+  var n=offen().length;$("alle").innerHTML=n?'<button class="rot voll" style="margin:14px 0 20px">Link und PIN an '+(n===1?"1 Person":n+" Personen")+' schicken</button>':"";
   $("prot").innerHTML=D.protokoll.map(function(z){return '<div class="pr"><b>'+esc(z[0])+"</b> · "+esc(z[1])+" · "+esc(z[2])+": "+esc(z[3])+'<br><span class="mut">'+(z[5]?"neu "+esc(z[5]):"")+(z[6]?" · vorher "+esc(z[6]):"")+" · "+esc(z[7])+"</span></div>"}).join("")||'<p class="mut">Noch keine Einträge.</p>'}
 function offen(){return D.personen.filter(function(x){return x.ja&&!x.weg&&x.mail&&!x.geschickt})}
 // Erster Klick fragt nach, zweiter schickt
-function senden(b,xs){text("fehler");text("gut");if(!$("sAdr").classList.contains("hide"))return text("fehler","Bitte zuerst «Fast fertig» oben erledigen. Sonst geht der Link bei den Trainern nicht.");
+function senden(b,xs){text("fehler");text("gut");
   if(!b.dataset.ja){var t=b.textContent;b.dataset.ja=1;b.textContent=xs.length===1?"Wirklich an "+xs[0].mail+"?":"Wirklich an alle "+xs.length+" schicken?";setTimeout(function(){if(b.isConnected&&!b.disabled){delete b.dataset.ja;b.textContent=t}},8000);return}
   b.disabled=true;b.textContent="Wird geschickt …";ruf("verwSenden",[S,xs.map(function(x){return x.schluessel})]).then(function(r){return daten().then(function(){if(r.ok.length)text("gut","Verschickt an: "+r.ok.join(", "));if(r.nicht.length)text("fehler","Nicht verschickt. "+r.nicht.join(". "))})}).catch(function(y){b.disabled=false;delete b.dataset.ja;male();text("fehler",y.message)})}
 $("alle").onclick=function(e){var b=e.target.closest("button");if(b)senden(b,offen())};
 function kopieren(t){function alt(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();if(!ok)throw new Error("Kopieren geht hier nicht.")}
   return navigator.clipboard?navigator.clipboard.writeText(t).catch(alt):Promise.resolve().then(alt)}
 $("personen").onclick=function(e){var b=e.target.closest("button");if(!b)return;var x=D.personen[b.dataset.i],w=b.dataset.w;if(w==="senden")return senden(b,[x]);text("fehler");text("gut");
-  if(w==="kopieren"){if(!D.id)return text("fehler","Bitte zuerst oben die Web-App-Adresse eintragen.");
+  if(w==="kopieren"){
     return kopieren(brief(x)).then(function(){b.textContent="✓ Kopiert";setTimeout(function(){b.textContent="Nachricht kopieren"},2500)},function(y){text("fehler",y.message+" Link: "+link(x))})}
   b.disabled=true;ruf("verwZugang",[S,x.schluessel,w]).then(function(){return daten()}).catch(function(y){b.disabled=false;text("fehler",y.message)})};
-if(GOOGLE){zeig(NEU?"sNeu":"sPw",1);if(!NEU)eingang()}
-else{if(!lies(location.hash)){var g="";try{g=localStorage.getItem("jck-austritt-verwaltung")||""}catch(e){}lies(g)}
-  // Link im Verlauf behalten: «Zum Home-Bildschirm» übernimmt ihn
-  if(SKRIPT&&!location.hash)history.replaceState(null,"","#s="+SKRIPT);
-  zeig(SKRIPT?"sPw":"sId",1)}
+// Ist das Skript noch nicht eingerichtet, zeigt die Seite statt der Anmeldung das Einrichten
+function anfang(){zeig("sPw",1);senden2("apiPing",[]).then(function(r){if(r&&r.neu){zeig("sPw",0);zeig("sNeu",1)}},function(){})}
+if(!lies(location.hash)){var g="";try{g=localStorage.getItem("jck-austritt-verwaltung")||""}catch(e){}lies(g)}
+// Link im Verlauf behalten: «Zum Home-Bildschirm» übernimmt ihn
+if(SKRIPT&&!location.hash)history.replaceState(null,"","#s="+SKRIPT);
+if(SKRIPT)anfang();else zeig("sId",1);
 </script></body></html>
